@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>台指籌碼獵殺 - 專業增強版</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #334155; --red: #ef4444; --green: #22c55e; --input-bg: #f1f5f9; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg); margin: 0; padding: 15px; color: var(--text); padding-bottom: 180px; }
+        .container { max-width: 480px; margin: 0 auto; background: var(--card); padding: 24px; border-radius: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+        header { text-align: center; margin-bottom: 24px; }
+        h1 { font-size: 22px; margin: 0; color: #0f172a; font-weight: 800; letter-spacing: -0.5px; }
+        .subtitle { font-size: 13px; color: #64748b; margin-top: 6px; }
+        .btn-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        .action-btn { flex: 1; padding: 12px; font-size: 14px; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-auto { background: #3b82f6; color: white; }
+        .btn-auto:active { background: #2563eb; transform: scale(0.98); }
+        .btn-clear { background: #e2e8f0; color: #475569; max-width: 100px; }
+        .loading-spin { animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .section-title { font-size: 13px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 10px 0; display: flex; align-items: center; gap: 8px; }
+        .section-title::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
+        .input-row { display: flex; gap: 12px; margin-bottom: 12px; }
+        .input-group { flex: 1; position: relative; }
+        label { display: block; font-size: 12px; color: #64748b; margin-bottom: 6px; font-weight: 500; }
+        input { width: 100%; padding: 14px; border: 2px solid transparent; border-radius: 14px; font-size: 18px; font-weight: 600; box-sizing: border-box; background: var(--input-bg); color: #334155; outline: none; transition: 0.2s; -webkit-appearance: none; }
+        input:focus { background: #fff; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+        input::placeholder { color: #cbd5e1; font-weight: 400; font-size: 16px; }
+        .long-input input { color: var(--red); background: #fef2f2; }
+        .long-input input:focus { border-color: var(--red); box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1); }
+        .short-input input { color: var(--green); background: #f0fdf4; }
+        .short-input input:focus { border-color: var(--green); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.1); }
+        #result-card { 
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); 
+            width: 90%; max-width: 440px; 
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+            border-radius: 20px; 
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.15); 
+            border: 1px solid rgba(255,255,255,0.5);
+            z-index: 100;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+        .result-header { padding: 12px; text-align: center; color: white; font-weight: bold; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .bg-red { background: linear-gradient(135deg, #ef4444, #b91c1c); } 
+        .bg-green { background: linear-gradient(135deg, #22c55e, #15803d); } 
+        .bg-gray { background: #64748b; }
+        .result-content { padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; }
+        .main-stat { text-align: left; }
+        .stat-label { font-size: 12px; color: #64748b; margin-bottom: 2px; }
+        .stat-value { font-size: 24px; font-weight: 800; font-family: monospace; letter-spacing: -1px; }
+        .target-box { text-align: right; }
+        .target-price { font-size: 20px; font-weight: 800; }
+        .target-desc { font-size: 12px; opacity: 0.8; }
+        #status-msg { text-align: center; font-size: 12px; color: var(--primary); margin-bottom: 10px; min-height: 18px; font-weight: 500; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>📉 台指籌碼獵殺 <span style="font-size:12px; vertical-align: middle; background:#eff6ff; color:#2563eb; padding:3px 8px; border-radius:20px;">Pro</span></h1>
+        <div class="subtitle">散戶多空籌碼自動追蹤系統</div>
+    </header>
+    <div class="btn-group">
+        <button class="action-btn btn-auto" onclick="autoDetect()" id="autoBtn">
+            <span id="btn-icon">🔄</span> 更新大盤數據
+        </button>
+        <button class="action-btn btn-clear" onclick="clearAll()">
+            🗑️ 清除
+        </button>
+    </div>
+    <div id="status-msg"></div>
+    <div class="section-title">📊 市場參數</div>
+    <div class="input-row">
+        <div class="input-group">
+            <label>加權指數</label>
+            <input type="number" id="price" placeholder="22000" oninput="saveAndCalc()">
+        </div>
+        <div class="input-group">
+            <label>波動值 (ATR)</label>
+            <input type="number" id="volatility" placeholder="300" oninput="saveAndCalc()">
+        </div>
+    </div>
+    <div class="section-title">📉 小台指 (MTX) 散戶</div>
+    <div class="input-row">
+        <div class="input-group long-input">
+            <label>多單 (Long)</label>
+            <input type="number" id="mtx_long" placeholder="0" oninput="saveAndCalc()">
+        </div>
+        <div class="input-group short-input">
+            <label>空單 (Short)</label>
+            <input type="number" id="mtx_short" placeholder="0" oninput="saveAndCalc()">
+        </div>
+    </div>
+    <div class="section-title">📉 微台指 (TMF) 散戶</div>
+    <div class="input-row">
+        <div class="input-group long-input">
+            <label>多單 (Long)</label>
+            <input type="number" id="tmf_long" placeholder="0" oninput="saveAndCalc()">
+        </div>
+        <div class="input-group short-input">
+            <label>空單 (Short)</label>
+            <input type="number" id="tmf_short" placeholder="0" oninput="saveAndCalc()">
+        </div>
+    </div>
+</div>
+<div id="result-card">
+    <div id="res-header" class="result-header">
+        <span id="header-title">等待數據...</span>
+        <span style="font-size:11px; background:rgba(255,255,255,0.2); padding:2px 6px; border-radius:4px;">即時運算</span>
+    </div>
+    <div class="result-content">
+        <div class="main-stat">
+            <div class="stat-label">散戶總權重淨單</div>
+            <div class="stat-value" id="res-total">0</div>
+            <div class="stat-label" style="margin-top:4px;">預估資金: <span id="res-money">0</span> 億</div>
+        </div>
+        <div class="target-box">
+            <div class="stat-label" id="target-label">主力目標</div>
+            <div class="target-price" id="res-price">--</div>
+            <div class="target-desc" id="res-action">觀望中</div>
+        </div>
+    </div>
+</div>
+<script>
+    window.onload = function() {
+        const fields = ['price', 'volatility', 'mtx_long', 'mtx_short', 'tmf_long', 'tmf_short'];
+        fields.forEach(id => {
+            const savedVal = localStorage.getItem(id);
+            if (savedVal) document.getElementById(id).value = savedVal;
+        });
+        calculate();
+    }
+    function saveAndCalc() {
+        const fields = ['price', 'volatility', 'mtx_long', 'mtx_short', 'tmf_long', 'tmf_short'];
+        fields.forEach(id => {
+            const val = document.getElementById(id).value;
+            localStorage.setItem(id, val);
+        });
+        calculate();
+    }
+    function clearAll() {
+        if(confirm('確定要清除所有輸入的數據嗎？')) {
+            const fields = ['price', 'volatility', 'mtx_long', 'mtx_short', 'tmf_long', 'tmf_short'];
+            fields.forEach(id => {
+                document.getElementById(id).value = '';
+                localStorage.removeItem(id);
+            });
+            calculate();
+            document.getElementById('status-msg').innerText = "已清除數據";
+        }
+    }
+    async function autoDetect() {
+        const btn = document.getElementById('autoBtn');
+        const icon = document.getElementById('btn-icon');
+        const status = document.getElementById('status-msg');
+        const priceInput = document.getElementById('price');
+        const volInput = document.getElementById('volatility');
+        btn.disabled = true;
+        icon.classList.add('loading-spin');
+        btn.style.opacity = "0.7";
+        status.innerText = "正在連線 Yahoo Finance 分析數據...";
+        status.style.color = "var(--primary)";
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        try {
+            const symbol = "%5ETWII"; 
+            const timestamp = new Date().getTime();
+            const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/' + symbol + '?interval=1d&range=10d&_=' + timestamp)}`;
+            const response = await fetch(proxyUrl, { signal: controller.signal });
+            clearTimeout(timeoutId);
+            if (!response.ok) throw new Error("網路回應錯誤");
+            const data = await response.json();
+            const yahooData = JSON.parse(data.contents);
+            if (!yahooData.chart || !yahooData.chart.result) throw new Error("無數據內容");
+            const result = yahooData.chart.result[0];
+            const quotes = result.indicators.quote[0];
+            const lastClose = result.meta.regularMarketPrice;
+            let totalRange = 0;
+            let count = 0;
+            const len = quotes.high.length;
+            const daysToCalc = 5;
+            for (let i = len - daysToCalc; i < len; i++) {
+                if (quotes.high[i] && quotes.low[i]) {
+                    totalRange += (quotes.high[i] - quotes.low[i]);
+                    count++;
+                }
+            }
+            const avgVol = count > 0 ? Math.round(totalRange / count) : 300;
+            priceInput.value = Math.round(lastClose);
+            volInput.value = avgVol;
+            saveAndCalc();
+            status.innerText = `✅ 更新成功！大盤: ${Math.round(lastClose)} | 波動: ${avgVol}`;
+            status.style.color = "#16a34a";
+        } catch (error) {
+            console.error(error);
+            status.innerText = "⚠️ 連線逾時或失敗，請手動輸入。";
+            status.style.color = "#ef4444";
+        } finally {
+            btn.disabled = false;
+            icon.classList.remove('loading-spin');
+            btn.style.opacity = "1";
+        }
+    }
+    function calculate() {
+        let price = parseInt(document.getElementById('price').value) || 0;
+        let vol = parseInt(document.getElementById('volatility').value) || 300;
+        let mtx_L = parseInt(document.getElementById('mtx_long').value) || 0;
+        let mtx_S = parseInt(document.getElementById('mtx_short').value) || 0;
+        let tmf_L = parseInt(document.getElementById('tmf_long').value) || 0;
+        let tmf_S = parseInt(document.getElementById('tmf_short').value) || 0;
+        let mtx_net = mtx_L - mtx_S;
+        let tmf_net_eq = (tmf_L - tmf_S) * 0.2; 
+        let total_net = mtx_net + tmf_net_eq;
+        let capital = (Math.abs(total_net) * 46000) / 100000000;
+        const totalEl = document.getElementById('res-total');
+        totalEl.innerText = total_net.toLocaleString('en-US', {maximumFractionDigits: 1});
+        if (total_net > 0) totalEl.style.color = '#ef4444'; 
+        else if (total_net < 0) totalEl.style.color = '#22c55e'; 
+        else totalEl.style.color = '#334155';
+        document.getElementById('res-money').innerText = capital.toFixed(2);
+        let cardHeader = document.getElementById('res-header');
+        let headerTitle = document.getElementById('header-title');
+        let resPrice = document.getElementById('res-price');
+        let resAction = document.getElementById('res-action');
+        const THRESHOLD = 1500;
+        if (total_net > THRESHOLD) {
+            cardHeader.className = "result-header bg-green"; 
+            headerTitle.innerText = "📉 散戶做多 ➜ 主力殺盤";
+            let target = price - vol;
+            resPrice.innerText = target;
+            resPrice.style.color = "#16a34a"; 
+            resAction.innerText = `殺 ${vol} 點逼多單停損`;
+            resAction.style.color = "#dcfce7";
+        } else if (total_net < -THRESHOLD) {
+            cardHeader.className = "result-header bg-red"; 
+            headerTitle.innerText = "📈 散戶做空 ➜ 主力軋空";
+            let target = price + vol;
+            resPrice.innerText = target;
+            resPrice.style.color = "#fee2e2"; 
+            resAction.innerText = `拉 ${vol} 點逼空單停損`;
+            resAction.style.color = "#fee2e2";
+        } else {
+            cardHeader.className = "result-header bg-gray";
+            headerTitle.innerText = "⚖️ 籌碼平衡 ➜ 區間震盪";
+            resPrice.innerText = "觀望";
+            resPrice.style.color = "white";
+            resAction.innerText = "無明顯獵殺目標";
+            resAction.style.color = "#e2e8f0";
+        }
+    }
+</script>
+</body>
+</html>
